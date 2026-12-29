@@ -1,0 +1,23 @@
+{
+  "name": "ehli_e2e_prd",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Testes end-to-end da Ehli com Playwright",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "e2e": "playwright test",
+    "e2e:smoke": "playwright test --grep @smoke",
+    "e2e:cadastros": "playwright test tests/cadastros",
+    "e2e:jornadas": "playwright test tests/jornadas",
+    "e2e:financeiro": "playwright test --grep @financeiro",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^22.20.8",
+    "typescript": "^7.1.2"
+  }
+}
