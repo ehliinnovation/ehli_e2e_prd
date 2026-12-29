@@ -28,3 +28,12 @@ export async function buscarSalas(api: APIRequestContext, search: string): Promi
 export async function excluirSala(api: APIRequestContext, id: string): Promise<void> {
   await exigirSucesso(await api.delete(`salas/${id}`), `DELETE salas/${id}`);
 }
+
+export interface SalaDetalhe extends Sala {
+  maxPacientesPorHorario: number;
+  unidade: { id: number; nome: string } | null;
+}
+
+export function obterSala(api: APIRequestContext, id: string): Promise<SalaDetalhe> {
+  return obterJson<SalaDetalhe>(api, `salas/${id}`);
+}

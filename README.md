@@ -4,7 +4,9 @@ Testes end-to-end da Ehli com Playwright. Escopo e regras: [spec](spec-projeto-p
 
 ## Como rodar
 
-Requer Node 22.12+, a API do back no ar e, para testes de UI, o front.
+Requer Node 22.12+, a API do back e o front no ar. No Docker local: front em `:3100` e API em `:8080` (ajuste o `.env`).
+
+A sessão é criada uma vez (`tests/sessao.setup.ts`) com o login de demonstração do front, em ambiente de desenvolvimento.
 
 ```bash
 npm i

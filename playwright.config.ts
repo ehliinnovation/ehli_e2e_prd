@@ -2,6 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 // Importar o ambiente aqui aplica a guarda anti-produção antes de qualquer teste.
 import { ambiente } from './src/support/ambiente.ts';
 import { runId } from './src/support/runId.ts';
+import { sessaoAdmin } from './src/support/sessao.ts';
 
 const ci = !!process.env.CI;
 
@@ -29,9 +30,11 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   projects: [
+    { name: 'sessao', testMatch: /sessao\.setup\.ts/ },
     {
       name: 'chromium',
-      use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },
+      dependencies: ['sessao'],
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 }, storageState: sessaoAdmin },
     },
   ],
 });
