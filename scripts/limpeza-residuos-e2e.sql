@@ -47,4 +47,24 @@ USING alvo_sala a
 WHERE s.id_sala = a.id_sala AND NOT a.em_uso
 RETURNING s.id_sala, s.nome;
 
+-- Tipos de atendimento --------------------------------------------------------
+-- (os vínculos com tipos de documento são removidos em cascata)
+CREATE TEMP TABLE alvo_tipo_atendimento ON COMMIT DROP AS
+SELECT t.id_tipo_atendimento, t.descricao,
+       (   EXISTS (SELECT 1 FROM cfg_agenda_tipo_atendimento x WHERE x.id_tipo_atendimento = t.id_tipo_atendimento)
+        OR EXISTS (SELECT 1 FROM agd_agendamento x             WHERE x.id_tipo_atendimento = t.id_tipo_atendimento)
+        OR EXISTS (SELECT 1 FROM agd_conta x                   WHERE x.id_tipo_atendimento = t.id_tipo_atendimento)
+        OR EXISTS (SELECT 1 FROM fin_centro_custo_regra x      WHERE x.id_tipo_atendimento = t.id_tipo_atendimento)
+        OR EXISTS (SELECT 1 FROM sch_execucao_item x           WHERE x.id_tipo_atendimento = t.id_tipo_atendimento)
+       ) AS em_uso
+FROM cfg_tipo_atendimento t
+WHERE t.descricao ~* '^E2E-[a-z0-9]+-TAT-';
+
+SELECT * FROM alvo_tipo_atendimento ORDER BY em_uso, descricao;
+
+DELETE FROM cfg_tipo_atendimento t
+USING alvo_tipo_atendimento a
+WHERE t.id_tipo_atendimento = a.id_tipo_atendimento AND NOT a.em_uso
+RETURNING t.id_tipo_atendimento, t.descricao;
+
 ROLLBACK; -- troque por COMMIT depois de conferir
