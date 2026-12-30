@@ -50,6 +50,31 @@ USING alvo_profissional a
 WHERE p.id_profissional = a.id_profissional AND NOT a.em_uso
 RETURNING p.id_profissional, p.nome_completo;
 
+-- Convênios -------------------------------------------------------------------
+-- Planos, vínculos e configurações de guia saem em cascata; o histórico não.
+CREATE TEMP TABLE alvo_convenio ON COMMIT DROP AS
+SELECT c.id_convenio, c.nome,
+       (   EXISTS (SELECT 1 FROM atd_paciente_convenio x WHERE x.id_convenio = c.id_convenio)
+        OR EXISTS (SELECT 1 FROM cfg_agenda_convenio x WHERE x.id_convenio = c.id_convenio)
+        OR EXISTS (SELECT 1 FROM agd_conta x WHERE x.id_convenio = c.id_convenio)
+        OR EXISTS (SELECT 1 FROM fin_titulo x WHERE x.id_convenio = c.id_convenio)
+        OR EXISTS (SELECT 1 FROM fin_pagamento x WHERE x.id_convenio = c.id_convenio)
+        OR EXISTS (SELECT 1 FROM "OlD_atd_conta" x WHERE x.id_convenio = c.id_convenio)
+       ) AS em_uso
+FROM atd_convenio c
+WHERE c.nome ~ '^E2E-[a-z0-9]+-CONV-';
+
+SELECT * FROM alvo_convenio ORDER BY em_uso, nome;
+
+DELETE FROM cad_convenio_historico h
+USING alvo_convenio a
+WHERE h.id_convenio = a.id_convenio AND NOT a.em_uso;
+
+DELETE FROM atd_convenio c
+USING alvo_convenio a
+WHERE c.id_convenio = a.id_convenio AND NOT a.em_uso
+RETURNING c.id_convenio, c.nome;
+
 -- Especialidades --------------------------------------------------------------
 CREATE TEMP TABLE alvo_especialidade ON COMMIT DROP AS
 SELECT e.id_especialidade, e.nome, e.is_ativo,
