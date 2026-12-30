@@ -12,6 +12,44 @@ BEGIN;
 
 SET LOCAL search_path TO ehli01_prime;
 
+-- Profissionais (antes das especialidades, que podem estar vinculadas a eles) -
+-- Vínculos do próprio profissional (unidades, especialidades, acesso) saem em cascata.
+CREATE TEMP TABLE alvo_profissional ON COMMIT DROP AS
+SELECT p.id_profissional, p.nome_completo,
+       (   EXISTS (SELECT 1 FROM atd_anamnese_modelo x WHERE x.id_profissional = p.id_profissional)
+        OR EXISTS (SELECT 1 FROM atd_atendimento x WHERE x.id_profissional = p.id_profissional)
+        OR EXISTS (SELECT 1 FROM atd_conta_guia x WHERE x.id_contratado_solicitante = p.id_profissional)
+        OR EXISTS (SELECT 1 FROM atd_conta_guia x WHERE x.id_profissional_solicitante = p.id_profissional)
+        OR EXISTS (SELECT 1 FROM atd_conta_guia_procedimento x WHERE x.id_profissional_executante = p.id_profissional)
+        OR EXISTS (SELECT 1 FROM atd_convenio x WHERE x.executante_profissional_id = p.id_profissional)
+        OR EXISTS (SELECT 1 FROM atd_documento_clinico x WHERE x.profissional_id = p.id_profissional)
+        OR EXISTS (SELECT 1 FROM atd_documento_clinico x WHERE x.atualizado_por = p.id_profissional)
+        OR EXISTS (SELECT 1 FROM atd_documento_clinico_modelo x WHERE x.profissional_id = p.id_profissional)
+        OR EXISTS (SELECT 1 FROM atd_prescricao x WHERE x.id_profissional = p.id_profissional)
+        OR EXISTS (SELECT 1 FROM atd_profissional_solicitante x WHERE x.id_profissional = p.id_profissional)
+        OR EXISTS (SELECT 1 FROM atd_solicitacao_exame x WHERE x.id_profissional = p.id_profissional)
+        OR EXISTS (SELECT 1 FROM cfg_agenda x WHERE x.id_profissional = p.id_profissional)
+        OR EXISTS (SELECT 1 FROM cfg_evento_profissional x WHERE x.id_profissional = p.id_profissional)
+        OR EXISTS (SELECT 1 FROM cfg_prescricao_modelo x WHERE x.id_profissional = p.id_profissional)
+        OR EXISTS (SELECT 1 FROM cfg_solicitacao_modelo x WHERE x.id_profissional = p.id_profissional)
+        OR EXISTS (SELECT 1 FROM cfg_usuario_sistema x WHERE x.id_profissional = p.id_profissional)
+        OR EXISTS (SELECT 1 FROM fch_adiamento x WHERE x.id_profissional = p.id_profissional)
+        OR EXISTS (SELECT 1 FROM fch_protocolo x WHERE x.id_profissional = p.id_profissional)
+        OR EXISTS (SELECT 1 FROM old_atd_conta_guia x WHERE x.id_solicitante = p.id_profissional)
+        OR EXISTS (SELECT 1 FROM old_atd_guia x WHERE x.id_contratado_solicitante = p.id_profissional)
+        OR EXISTS (SELECT 1 FROM old_atd_guia x WHERE x.id_profissional_executante = p.id_profissional)
+        OR EXISTS (SELECT 1 FROM old_atd_guia x WHERE x.id_profissional_solicitante = p.id_profissional)
+       ) AS em_uso
+FROM cfg_profissional p
+WHERE p.nome_completo ~ '^E2E-[a-z0-9]+-PROF-';
+
+SELECT * FROM alvo_profissional ORDER BY em_uso, nome_completo;
+
+DELETE FROM cfg_profissional p
+USING alvo_profissional a
+WHERE p.id_profissional = a.id_profissional AND NOT a.em_uso
+RETURNING p.id_profissional, p.nome_completo;
+
 -- Especialidades --------------------------------------------------------------
 CREATE TEMP TABLE alvo_especialidade ON COMMIT DROP AS
 SELECT e.id_especialidade, e.nome, e.is_ativo,
